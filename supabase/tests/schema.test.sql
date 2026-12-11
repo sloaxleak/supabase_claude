@@ -9,17 +9,17 @@ insert into auth.users (id, is_anonymous) values
 
 select ok(not has_schema_privilege('anon', 'private', 'USAGE'), 'public has no private schema access');
 select ok(not has_schema_privilege('authenticated', 'private', 'USAGE'), 'sessions have no private schema access');
-select results_eq(
-  $$select tablename::text from pg_publication_tables where pubname = 'supabase_realtime' order by tablename$$,
-  $$values ('zone_updates'::text)$$, 'only the safe signals table is published'
+select is(
+  (select jsonb_agg(schemaname || '.' || tablename) from pg_publication_tables where pubname = 'supabase_realtime'),
+  '["public.zone_updates"]'::jsonb, 'only the safe signals table is published'
 );
 
 set local role anon;
 select is((select count(*) from public.zones), 5::bigint, 'five fictional zones');
-select results_eq(
-  $$select slug, report_window_minutes from public.services order by sort_order$$,
-  $$values ('electricity', 120), ('internet', 120), ('mobile', 120), ('water', 1440),
-    ('streetlight', 2880), ('gas', 240), ('flooding', 240), ('garbage', 2880)$$,
+select is(
+  (select jsonb_object_agg(slug, report_window_minutes) from public.services),
+  '{"electricity":120,"internet":120,"mobile":120,"water":1440,"streetlight":2880,
+    "gas":240,"flooding":240,"garbage":2880}'::jsonb,
   'all service windows match the contract'
 );
 select is((select count(*) from public.get_zone_status() where reporter_count = 0 and status = 'none'),
