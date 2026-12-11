@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(25);
+select plan(27);
 
 insert into auth.users (id, is_anonymous) values
   ('00000000-0000-4000-8000-000000000001', true),
@@ -9,6 +9,11 @@ insert into auth.users (id, is_anonymous) values
 
 select ok(not has_schema_privilege('anon', 'private', 'USAGE'), 'public has no private schema access');
 select ok(not has_schema_privilege('authenticated', 'private', 'USAGE'), 'sessions have no private schema access');
+select ok(not exists (
+  select from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+  where n.nspname = 'public' and p.prosecdef
+    and p.proname in ('get_zone_status', 'get_dashboard', 'submit_report', 'get_my_active_reports', 'resolve_report')
+), 'exposed RPC entry points do not run as definers');
 select is(
   (select jsonb_agg(schemaname || '.' || tablename) from pg_publication_tables where pubname = 'supabase_realtime'),
   '["public.zone_updates"]'::jsonb, 'only the safe signals table is published'
@@ -34,6 +39,8 @@ reset role;
 
 set local request.jwt.claims = '{"sub":"00000000-0000-4000-8000-000000000001","is_anonymous":false}';
 set local role authenticated;
+select throws_ok($$select private.submit_report('horizonte', 'electricity')$$, '42501',
+  'permission denied for schema private', 'sessions cannot invoke privileged helpers by name');
 select throws_ok($$select public.submit_report('horizonte', 'electricity')$$, '42501',
   'Se requiere una sesión anónima.', 'a non-anonymous session cannot submit');
 set local request.jwt.claims = '{"sub":"00000000-0000-4000-8000-000000000001","is_anonymous":true}';
