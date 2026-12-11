@@ -147,10 +147,10 @@ Timebox: first 10 minutes baseline/contracts and Supabase setup; next 15–20 mi
 
 ## 11. Acceptance and security checks
 
-- From phone A, tap a colonia's circle or use the accessible selector and confirm the report form selects that colonia. Report electricity there. A real row exists in Supabase; both devices show count 1.
+- From phone A, tap the circle for Roma Norte (Cuauhtémoc) or use the accessible selector, and confirm the report form selects it. Report electricity there. A real row exists in Supabase; both devices show count 1.
 - From independent phone B, report same zone/service. Both show count 2, multiple status, dashboard refresh and (if map loaded) amber-to-red transition.
 - Repeat submission from A: count remains 2; concurrent duplicate requests do not inflate it or prolong the window.
-- Report internet in a different colonia: the first colonia's electricity count is unaffected. Verify all eight service catalog entries and their configured windows.
+- Report internet in Del Valle Centro (Benito Juárez): the electricity count in Roma Norte (Cuauhtémoc) is unaffected. Verify all eight service catalog entries and their configured windows.
 - Verify expiry without deletion, and own-report resolution if implemented. No user can resolve another user's report or spoof reporter ID/time.
 - Fresh anonymous/public client can read aggregate/catalog endpoints but cannot access raw reports, auth users, private schema, unauthorized writes or restricted RPCs. Test direct REST/RPC access with public and authenticated client credentials, not only UI. Inspect responses and Realtime payloads for forbidden fields. Ensure no location permission prompt or arbitrary point input exists. Realtime publication excludes raw reports.
 - Verify map fallback, forced Realtime failure, polling, reconnect, stale/offline UI and successful reload. Test PWA manifest/installability and confirm service worker does not cache API/auth data or tiles.
@@ -158,6 +158,6 @@ Timebox: first 10 minutes baseline/contracts and Supabase setup; next 15–20 mi
 
 ## 12. Demo and definition of done
 
-Use active CDMX colonias from the catalog, with a real empty or clearly documented starting dataset. Device A taps a colonia's circle and reports an electricity interruption; device B reports the same; dashboard and zone color change. B uses the accessible selector to report an internet interruption in a different colonia and the original count stays unchanged. If time allows, install PWA and resolve A's own report. Explain that the circles are coarse colonia approximations, not official boundaries or confirmed outage footprints, and the platform shows recent anonymous community reports. Public API never exposes an exact fault point because no such point is collected or stored.
+Use active CDMX colonias from the catalog, with a real empty or clearly documented starting dataset. Device A taps the circle for Roma Norte (Cuauhtémoc) and reports an electricity interruption; device B reports the same; dashboard and zone color change. B uses the accessible selector to report an internet interruption in Del Valle Centro (Benito Juárez) and the original count stays unchanged. If time allows, install PWA and resolve A's own report. Explain that the circles are coarse colonia approximations, not official boundaries or confirmed outage footprints, and the platform shows recent anonymous community reports. Public API never exposes an exact fault point because no such point is collected or stored.
 
 Deliver a public GitHub URL, deployment URL, migration instructions, short demo steps, security/privacy limitations, and a list of actual tests and remaining blockers. No secret values in documentation. Do not silently expand scope.
