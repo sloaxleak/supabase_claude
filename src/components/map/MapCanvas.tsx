@@ -50,7 +50,12 @@ function Viewport({ zones, selectedZoneId }: Pick<MapCanvasProps, 'zones' | 'sel
 function ZoneCircles({ zones, statuses, selectedZoneId, onSelectZone }: Omit<MapCanvasProps, 'onTileError'>) {
   const [viewRevision, setViewRevision] = useState(0)
   const updateLayout = () => setViewRevision((revision) => revision + 1)
-  const map = useMapEvents({ zoomend: updateLayout, moveend: updateLayout, resize: updateLayout })
+  const map = useMapEvents({
+    zoomend: updateLayout, moveend: updateLayout, resize: updateLayout,
+    // A deliberate pan/zoom dismisses details before label layout can refresh them.
+    // Keep autoPan on popup opening, but never pull back against a user's gesture.
+    dragstart: () => map.closePopup(), zoomstart: () => map.closePopup(),
+  })
 
   const labels = useMemo(() => {
     const size = map.getSize()
