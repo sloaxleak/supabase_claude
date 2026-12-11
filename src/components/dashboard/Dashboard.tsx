@@ -24,7 +24,7 @@ export function Dashboard({ summary, services, selectedServiceId, onSelectServic
   const catalog = services.filter(service => service.is_active).sort((a, b) => a.sort_order - b.sort_order)
   const metrics = [
     { icon: 'campaign', label: 'Contribuciones activas', value: summary?.total_active_contributions, caption: 'Por zona y servicio', className: 'lp-metric--primary' },
-    { icon: 'grid_view', label: 'Zonas monitoreadas', value: summary?.monitored_zones_count, caption: 'Zonas ficticias de demostración', className: '' },
+    { icon: 'grid_view', label: 'Colonias monitoreadas', value: summary?.monitored_zones_count, caption: 'Colonias de la Ciudad de México', className: '' },
     { icon: 'groups', label: 'Zonas con múltiples reportantes', value: summary?.zones_with_multiple_count, caption: 'Dos o más en un mismo servicio', className: '' },
   ]
 
