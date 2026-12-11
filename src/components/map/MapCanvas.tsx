@@ -1,8 +1,9 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { latLng, latLngBounds } from 'leaflet'
-import { Circle, MapContainer, TileLayer, Tooltip, ZoomControl, useMap } from 'react-leaflet'
+import { Circle, MapContainer, Popup, TileLayer, Tooltip, ZoomControl, useMap, useMapEvents } from 'react-leaflet'
 import type { Zone, ZoneServiceStatus } from '../../types'
 import { formatCount, getPresentation } from './mapPresentation'
+import { placeZoneLabels } from './labelLayout'
 import 'leaflet/dist/leaflet.css'
 
 interface MapCanvasProps {
@@ -46,6 +47,66 @@ function Viewport({ zones, selectedZoneId }: Pick<MapCanvasProps, 'zones' | 'sel
   return null
 }
 
+function ZoneCircles({ zones, statuses, selectedZoneId, onSelectZone }: Omit<MapCanvasProps, 'onTileError'>) {
+  const [viewRevision, setViewRevision] = useState(0)
+  const updateLayout = () => setViewRevision((revision) => revision + 1)
+  const map = useMapEvents({
+    zoomend: updateLayout, moveend: updateLayout, resize: updateLayout,
+    // A deliberate pan/zoom dismisses details before label layout can refresh them.
+    // Keep autoPan on popup opening, but never pull back against a user's gesture.
+    dragstart: () => map.closePopup(), zoomstart: () => map.closePopup(),
+  })
+
+  const labels = useMemo(() => {
+    const size = map.getSize()
+    const context = document.createElement('canvas').getContext('2d')
+    if (context) context.font = `650 12px ${getComputedStyle(map.getContainer()).fontFamily}`
+    const circles = zones.map((zone) => {
+      const center = latLng(zone.latitude, zone.longitude)
+      const point = map.latLngToContainerPoint(center)
+      const north = map.latLngToContainerPoint(center.toBounds(zone.radius_meters * 2).getNorthEast())
+      return {
+        id: zone.id, x: point.x, y: point.y, radius: Math.abs(point.y - north.y),
+        width: Math.ceil(context?.measureText(zone.name).width ?? zone.name.length * 8) + 24,
+        height: 30,
+      }
+    })
+    // Give the selected zone first choice of clear space, without obscuring any circle.
+    circles.sort((a, b) => Number(b.id === selectedZoneId) - Number(a.id === selectedZoneId))
+    return placeZoneLabels(circles, size.x, size.y)
+  }, [map, zones, selectedZoneId, viewRevision])
+
+  useEffect(() => {
+    let active = true
+    void document.fonts?.ready.then(() => { if (active) updateLayout() })
+    return () => { active = false }
+  }, [])
+
+  return <>{zones.map((zone) => {
+        const status = statuses.get(zone.id)
+        const presentation = getPresentation(status)
+        const isSelected = zone.id === selectedZoneId
+        const label = labels.get(zone.id)
+        return <Circle key={zone.id} center={[zone.latitude, zone.longitude]} radius={zone.radius_meters}
+          pathOptions={{ color: presentation.color, fillColor: presentation.color,
+            weight: isSelected ? 4 : 2, fillOpacity: isSelected ? 0.28 : 0.16,
+            dashArray: status ? undefined : '6 5' }}
+          eventHandlers={{ click: () => onSelectZone(zone.id) }}>
+          {label && <Tooltip key={`${label.direction}-${label.offset.join(',')}`} permanent
+            direction={label.direction} offset={label.offset} opacity={1}
+            className={`lp-map-zone-label${isSelected ? ' lp-map-zone-label-selected' : ''}`}>
+            {zone.name}
+          </Tooltip>}
+          <Popup className="lp-map-detail" autoPanPadding={[16, 16]}>
+            <strong>{zone.name}</strong>
+            <span>{presentation.label}</span>
+            {status && <span>{formatCount(status)}</span>}
+            {isSelected && <span>Zona seleccionada</span>}
+          </Popup>
+        </Circle>
+      })}</>
+}
+
 export default function MapCanvas({ zones, statuses, selectedZoneId, onSelectZone, onTileError }: MapCanvasProps) {
   const tileEvents = useMemo(() => ({ tileerror: onTileError }), [onTileError])
 
@@ -58,23 +119,7 @@ export default function MapCanvas({ zones, statuses, selectedZoneId, onSelectZon
       <TileLayer url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" maxZoom={19}
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
         keepBuffer={1} updateWhenIdle eventHandlers={tileEvents} />
-      {zones.map((zone) => {
-        const status = statuses.get(zone.id)
-        const presentation = getPresentation(status)
-        const isSelected = zone.id === selectedZoneId
-        return <Circle key={zone.id} center={[zone.latitude, zone.longitude]} radius={zone.radius_meters}
-          pathOptions={{ color: presentation.color, fillColor: presentation.color,
-            weight: isSelected ? 4 : 2, fillOpacity: isSelected ? 0.28 : 0.16,
-            dashArray: status ? undefined : '6 5' }}
-          eventHandlers={{ click: () => onSelectZone(zone.id) }}>
-          <Tooltip permanent direction="top" offset={[0, -18]} className="lp-map-tooltip" opacity={1}>
-            <strong>{zone.name}</strong>
-            <span>{presentation.label}</span>
-            {status && <span>{formatCount(status)}</span>}
-            {isSelected && <span>Zona seleccionada</span>}
-          </Tooltip>
-        </Circle>
-      })}
+      <ZoneCircles zones={zones} statuses={statuses} selectedZoneId={selectedZoneId} onSelectZone={onSelectZone} />
     </MapContainer>
   )
 }
