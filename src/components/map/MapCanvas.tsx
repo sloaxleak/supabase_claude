@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from 'react'
 import { latLng, latLngBounds } from 'leaflet'
-import { Circle, MapContainer, TileLayer, Tooltip, useMap } from 'react-leaflet'
+import { Circle, MapContainer, TileLayer, Tooltip, ZoomControl, useMap } from 'react-leaflet'
 import type { Zone, ZoneServiceStatus } from '../../types'
 import { formatCount, getPresentation } from './mapPresentation'
 import 'leaflet/dist/leaflet.css'
@@ -51,9 +51,10 @@ export default function MapCanvas({ zones, statuses, selectedZoneId, onSelectZon
 
   return (
     <MapContainer className="lp-leaflet-map" center={[zones[0].latitude, zones[0].longitude]}
-      zoom={12} minZoom={3} maxZoom={16} scrollWheelZoom={false} attributionControl
+      zoom={12} minZoom={3} maxZoom={16} scrollWheelZoom={false} zoomControl={false} attributionControl
       aria-label="Mapa de zonas ficticias aproximadas; también puedes elegirlas en la lista de abajo">
       <Viewport zones={zones} selectedZoneId={selectedZoneId} />
+      <ZoomControl position="bottomright" />
       <TileLayer url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" maxZoom={19}
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
         keepBuffer={1} updateWhenIdle eventHandlers={tileEvents} />
