@@ -92,7 +92,7 @@ function ZoneCircles({ zones, statuses, selectedZoneId, onSelectZone }: Omit<Map
             className={`lp-map-zone-label${isSelected ? ' lp-map-zone-label-selected' : ''}`}>
             {zone.name}
           </Tooltip>}
-          <Popup className="lp-map-detail" autoPan={false}>
+          <Popup className="lp-map-detail" autoPanPadding={[16, 16]}>
             <strong>{zone.name}</strong>
             <span>{presentation.label}</span>
             {status && <span>{formatCount(status)}</span>}
