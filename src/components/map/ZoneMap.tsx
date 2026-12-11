@@ -84,6 +84,7 @@ export function ZoneMap({
       <p className="lp-map-notice" id={`${id}-notice`}>
         Los círculos son zonas aproximadas e ilustrativas, no límites de fallas confirmadas ni ubicaciones de personas.
       </p>
+      <p className="lp-map-hint">Toca un círculo para ver sus reportes. Al alejar el mapa, algunas etiquetas se ocultan para mantenerlo legible.</p>
 
       {isUnavailable && <p className="lp-map-data-notice" role="status">
         {isStale ? 'Datos desactualizados. ' : 'No se pudieron actualizar los datos. '}

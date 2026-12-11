@@ -18,6 +18,7 @@
 .lp-zone-map button:focus-visible, .lp-zone-map select:focus-visible { outline: 3px solid var(--lp-map-brand); outline-offset: 4px; }
 .lp-zone-map select:disabled { cursor: not-allowed; }
 .lp-map-notice { font-size: .85rem; line-height: 1.5; margin: 16px 0; }
+.lp-map-hint { color: #4c685d; font-size: .75rem; line-height: 1.5; margin: -8px 0 16px; }
 .lp-map-viewport { isolation: isolate; border-radius: 22px; overflow: hidden; border: 1px solid #d0ded7; background: #ecf3ef; }
 .lp-leaflet-map, .lp-map-fallback { height: clamp(340px, 45vw, 480px); width: 100%; }
 .lp-leaflet-map { font-family: inherit; z-index: 0; }
@@ -43,10 +44,12 @@
 .lp-map-count { color: #436356; font-size: .75rem; }
 .lp-map-footnote { font-size: .75rem; color: #4c685d; line-height: 1.5; margin-top: 18px; }
 .lp-map-footnote p { margin: 8px 0 0; }
-.lp-leaflet-map .lp-map-tooltip { padding: 6px 9px; border: 1px solid #b6c9bf; border-radius: 12px; color: #163a30; box-shadow: 0 2px 8px #173a301a; text-align: center; white-space: normal; min-width: 96px; }
-.lp-map-tooltip strong, .lp-map-tooltip span { display: block; line-height: 1.4; }
-.lp-map-tooltip strong { font-size: 12px; }
-.lp-map-tooltip span { font-size: 10px; }
+.lp-leaflet-map .lp-map-zone-label { padding: 4px 8px; margin: 0; border: 1px solid #b6c9bf; border-radius: 999px; color: #163a30; background: #fff; box-shadow: 0 1px 4px #173a301a; white-space: nowrap; font-size: 12px; font-weight: 650; line-height: 16px; }
+.lp-leaflet-map .lp-map-zone-label-selected { background: #e3f3e9; border-color: #006b50; }
+.lp-leaflet-map .lp-map-zone-label::before { display: none; }
+.lp-map-detail strong, .lp-map-detail span { display: block; line-height: 1.5; }
+.lp-map-detail strong { font-size: 14px; margin-bottom: 4px; }
+.lp-map-detail span { font-size: 12px; }
 .lp-leaflet-map .leaflet-control-zoom a { min-width: 44px; height: 44px; line-height: 44px; color: #163a30; }
 .lp-leaflet-map .leaflet-control-attribution { font-size: 10px; }
 @media (prefers-reduced-motion: reduce) {
