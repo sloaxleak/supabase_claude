@@ -4,6 +4,8 @@ import type { Service, Zone } from '../types'
 export const REFRESH_ERROR = 'No se pudieron actualizar los datos. Inténtalo de nuevo.'
 export const OFFLINE_ERROR = 'No hay conexión. Vuelve a conectarte e inténtalo de nuevo.'
 
+export class LocalPulseError extends Error {}
+
 const AUTH_ERROR = 'No se pudo iniciar la sesión anónima. Inténtalo de nuevo.'
 
 let anonymousBootstrap: Promise<void> | undefined
@@ -13,16 +15,18 @@ async function ensureAnonymousSession() {
 
   anonymousBootstrap = (async () => {
     const { auth } = getSupabaseClient()
-    const { data, error } = await auth.getSession()
-    if (error) throw new Error(AUTH_ERROR)
-    if (data.session) {
-      if (!data.session.user.is_anonymous) throw new Error(AUTH_ERROR)
-      return
-    }
+    try {
+      const { data, error } = await auth.getSession()
+      if (error) throw error
+      if (data.session) {
+        if (!data.session.user.is_anonymous) throw new LocalPulseError(AUTH_ERROR)
+        return
+      }
 
-    const result = await auth.signInAnonymously()
-    if (result.error || !result.data.session?.user.is_anonymous) {
-      throw new Error(AUTH_ERROR)
+      const result = await auth.signInAnonymously()
+      if (result.error || !result.data.session?.user.is_anonymous) throw new LocalPulseError(AUTH_ERROR)
+    } catch {
+      throw new LocalPulseError(AUTH_ERROR)
     }
   })().finally(() => {
     anonymousBootstrap = undefined
@@ -32,7 +36,7 @@ async function ensureAnonymousSession() {
 }
 
 function unwrap<T>(result: { data: T | null; error: unknown }, message = REFRESH_ERROR): T {
-  if (result.error || result.data === null) throw new Error(message)
+  if (result.error || result.data === null) throw new LocalPulseError(message)
   return result.data
 }
 
@@ -70,7 +74,7 @@ export async function fetchMyActiveReports(signal: AbortSignal) {
 
 export async function submitReport(zoneId: Zone['id'], serviceId: Service['id']) {
   await ensureAnonymousSession()
-  if (!navigator.onLine) throw new Error(OFFLINE_ERROR)
+  if (!navigator.onLine) throw new LocalPulseError(OFFLINE_ERROR)
 
   const result = await getSupabaseClient().rpc('submit_report', {
     p_zone_id: zoneId,
@@ -79,18 +83,22 @@ export async function submitReport(zoneId: Zone['id'], serviceId: Service['id'])
 
   const data = unwrap(result, reportError(result.error?.code, 'No se pudo enviar el reporte. Inténtalo de nuevo.'))
   if (data.status !== 'accepted' && data.status !== 'already_active') {
-    throw new Error('No se pudo confirmar el reporte. Actualiza los datos antes de volver a intentarlo.')
+    throw new LocalPulseError('No se pudo confirmar el reporte. Actualiza los datos antes de volver a intentarlo.')
   }
   return data
 }
 
 export async function resolveReport(zoneId: Zone['id'], serviceId: Service['id']) {
   await ensureAnonymousSession()
-  if (!navigator.onLine) throw new Error(OFFLINE_ERROR)
+  if (!navigator.onLine) throw new LocalPulseError(OFFLINE_ERROR)
 
   const result = await getSupabaseClient().rpc('resolve_report', {
     p_zone_id: zoneId,
     p_service_id: serviceId,
   }).abortSignal(AbortSignal.timeout(15_000))
-  return unwrap(result, 'No se pudo resolver el reporte. Inténtalo de nuevo.')
+  const data = unwrap(result, 'No se pudo resolver el reporte. Inténtalo de nuevo.')
+  if (typeof data.resolved !== 'boolean') {
+    throw new LocalPulseError('No se pudo confirmar la resolución. Actualiza los datos antes de volver a intentarlo.')
+  }
+  return data
 }
