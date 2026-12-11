@@ -23,7 +23,7 @@ export function startLocalPulseSync<Snapshot>(options: SyncOptions<Snapshot>) {
   let lastUpdatedAt: string | null = null
   let consecutiveErrors = 0
   let error: string | null = null
-  let request: AbortController | undefined
+  let request: { signal: AbortSignal; cancel: () => void } | undefined
   let queued: Array<() => void> = []
   let unsubscribe: (() => void) | undefined
   let pollTimer: ReturnType<typeof setTimeout> | undefined
@@ -63,16 +63,23 @@ export function startLocalPulseSync<Snapshot>(options: SyncOptions<Snapshot>) {
     clearTimeout(changeTimer)
     changeTimer = undefined
     const controller = new AbortController()
-    request = controller
+    let cancelled = false
+    request = {
+      signal: controller.signal,
+      cancel() {
+        cancelled = true
+        controller.abort()
+      },
+    }
     publishFreshness()
-    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(REFRESH_TIMEOUT)])
+    const timeout = setTimeout(() => controller.abort(), REFRESH_TIMEOUT)
 
     try {
       const [publicResult, ownResult] = await Promise.allSettled([
-        options.fetchPublic(signal),
-        options.fetchOwn(signal),
+        options.fetchPublic(controller.signal),
+        options.fetchOwn(controller.signal),
       ])
-      if (disposed || controller.signal.aborted) return
+      if (disposed || cancelled) return
 
       if (publicResult.status === 'fulfilled') {
         options.onPublic(publicResult.value)
@@ -86,6 +93,7 @@ export function startLocalPulseSync<Snapshot>(options: SyncOptions<Snapshot>) {
 
       if (ownResult.status === 'fulfilled') options.onOwn(ownResult.value)
     } finally {
+      clearTimeout(timeout)
       request = undefined
       publishFreshness()
       waiters.forEach((resolve) => resolve())
@@ -171,7 +179,7 @@ export function startLocalPulseSync<Snapshot>(options: SyncOptions<Snapshot>) {
   function goOffline() {
     pauseTimers()
     disconnect()
-    request?.abort()
+    request?.cancel()
     queued.forEach((resolve) => resolve())
     queued = []
     publishFreshness()

@@ -131,3 +131,39 @@ test('backs off on fetch errors, pauses while hidden or offline, and refreshes o
   assert.equal(app.subscribe.mock.callCount(), 2)
   assert.equal(app.state().error, null)
 })
+
+test('loads the first snapshot without AbortSignal.any or AbortSignal.timeout', async (t) => {
+  for (const method of ['any', 'timeout']) {
+    const descriptor = Object.getOwnPropertyDescriptor(AbortSignal, method)
+    Object.defineProperty(AbortSignal, method, { configurable: true, value: undefined })
+    t.after(() => Object.defineProperty(AbortSignal, method, descriptor))
+  }
+
+  const app = setup(t)
+  await flush()
+  assert.equal(app.snapshots.mock.callCount(), 1)
+  assert.equal(app.state().isRefreshing, false)
+  assert.ok(app.state().lastUpdatedAt)
+  assert.equal(app.state().error, null)
+})
+
+test('treats a refresh timeout as an error but an offline abort as cancellation', async (t) => {
+  const app = setup(t, (signal) => new Promise((_, reject) => {
+    signal.addEventListener('abort', () => reject(new Error('aborted')), { once: true })
+  }))
+
+  await app.tick(15_000)
+  assert.equal(app.requests.mock.calls[0].arguments[0].aborted, true)
+  assert.equal(app.state().connectionState, 'stale')
+  assert.equal(app.state().isRefreshing, false)
+  assert.equal(app.state().error, 'Error')
+  await app.tick(5_000)
+  assert.equal(app.requests.mock.callCount(), 2)
+
+  app.network.onLine = false
+  app.browser.dispatchEvent(new Event('offline'))
+  assert.equal(app.requests.mock.calls[1].arguments[0].aborted, true)
+  await flush()
+  assert.equal(app.state().connectionState, 'offline')
+  assert.equal(app.state().isRefreshing, false)
+})
