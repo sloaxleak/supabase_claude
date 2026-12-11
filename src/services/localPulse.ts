@@ -7,6 +7,7 @@ export const OFFLINE_ERROR = 'No hay conexión. Vuelve a conectarte e inténtalo
 export class LocalPulseError extends Error {}
 
 const AUTH_ERROR = 'No se pudo iniciar la sesión anónima. Inténtalo de nuevo.'
+const REPORT_TIMEOUT = 15_000
 
 let anonymousBootstrap: Promise<void> | undefined
 
@@ -44,6 +45,16 @@ function reportError(code: string | undefined, fallback: string) {
   return code === 'PT429' ? 'Demasiados reportes recientes. Inténtalo más tarde.' : fallback
 }
 
+async function withReportDeadline<T>(run: (signal: AbortSignal) => PromiseLike<T>): Promise<T> {
+  const controller = new AbortController()
+  const timeout = setTimeout(() => controller.abort(), REPORT_TIMEOUT)
+  try {
+    return await run(controller.signal)
+  } finally {
+    clearTimeout(timeout)
+  }
+}
+
 export async function fetchPublicSnapshot(signal: AbortSignal) {
   const client = getSupabaseClient()
   const [zones, services, zoneStatuses, dashboard] = await Promise.all([
@@ -68,7 +79,7 @@ export async function fetchMyActiveReports(signal: AbortSignal) {
   const { data, error } = await client.auth.getSession()
   if (error) throw new Error(REFRESH_ERROR)
   if (!data.session?.user.is_anonymous) return []
-  signal.throwIfAborted()
+  if (signal.aborted) throw new Error(REFRESH_ERROR)
   return unwrap(await client.rpc('get_my_active_reports').abortSignal(signal))
 }
 
@@ -76,10 +87,10 @@ export async function submitReport(zoneId: Zone['id'], serviceId: Service['id'])
   await ensureAnonymousSession()
   if (!navigator.onLine) throw new LocalPulseError(OFFLINE_ERROR)
 
-  const result = await getSupabaseClient().rpc('submit_report', {
+  const result = await withReportDeadline((signal) => getSupabaseClient().rpc('submit_report', {
     p_zone_id: zoneId,
     p_service_id: serviceId,
-  }).abortSignal(AbortSignal.timeout(15_000))
+  }).abortSignal(signal))
 
   const data = unwrap(result, reportError(result.error?.code, 'No se pudo enviar el reporte. Inténtalo de nuevo.'))
   if (data.status !== 'accepted' && data.status !== 'already_active') {
@@ -92,10 +103,10 @@ export async function resolveReport(zoneId: Zone['id'], serviceId: Service['id']
   await ensureAnonymousSession()
   if (!navigator.onLine) throw new LocalPulseError(OFFLINE_ERROR)
 
-  const result = await getSupabaseClient().rpc('resolve_report', {
+  const result = await withReportDeadline((signal) => getSupabaseClient().rpc('resolve_report', {
     p_zone_id: zoneId,
     p_service_id: serviceId,
-  }).abortSignal(AbortSignal.timeout(15_000))
+  }).abortSignal(signal))
   const data = unwrap(result, 'No se pudo resolver el reporte. Inténtalo de nuevo.')
   if (typeof data.resolved !== 'boolean') {
     throw new LocalPulseError('No se pudo confirmar la resolución. Actualiza los datos antes de volver a intentarlo.')
