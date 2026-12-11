@@ -29,7 +29,7 @@ export function LocalPulseShell({ freshness, children, headerActions }: LocalPul
           <h1>¿A alguien más le está<br className="lp-desktop-break" /> fallando el servicio?</h1>
           <p>Consulta el pulso de tu zona y comparte lo que está pasando.</p>
         </div>
-        <div className="lp-community-note"><MaterialIcon name="info" /><p>Reportes comunitarios, no confirmaciones oficiales de interrupciones. Las zonas de esta demo son ficticias.</p></div>
+        <div className="lp-community-note"><MaterialIcon name="info" /><p>Reportes comunitarios, no confirmaciones oficiales de interrupciones. Los círculos representan zonas aproximadas de colonias de CDMX, no puntos de falla ni límites oficiales.</p></div>
         {freshness.connectionState === 'offline' && <div className="lp-notice lp-notice--warning" role="status">Sin conexión. Los datos visibles pueden estar desactualizados. No se enviarán ni guardarán reportes para después.</div>}
         {freshness.connectionState === 'stale' && <div className="lp-notice lp-notice--warning" role="status">Los datos pueden estar desactualizados. Estamos intentando consultar el estado más reciente.</div>}
         {children}

@@ -7,6 +7,7 @@ import { formatReportWindow } from '../dashboard/Dashboard'
 export interface ReportFormProps {
   zones: Zone[]
   services: Service[]
+  /** Controlled by the parent: shared by the map and the accessible selector. */
   selectedZoneId: string | null
   selectedServiceId: string | null
   onSelectZone: (zoneId: string) => void
@@ -81,11 +82,12 @@ export function ReportForm({ zones, services, selectedZoneId, selectedServiceId,
       <p className="lp-reporting-intro">¿También te está pasando? Tu reporte ayuda a ver el panorama de la zona.</p>
       <form onSubmit={handleSubmit} aria-busy={busy} aria-describedby={`${id}-privacy`}>
         <div className="lp-form-field">
-          <label htmlFor={`${id}-zone`}>1. Elige una zona de demostración</label>
-          <select id={`${id}-zone`} value={zone?.id ?? ''} onChange={event => { setFeedback(null); onSelectZone(event.target.value) }} disabled={busy || isLoading || !activeZones.length} required>
-            <option value="" disabled>{isLoading ? 'Cargando zonas…' : 'Selecciona una zona'}</option>
+          <label htmlFor={`${id}-zone`}>1. Elige una colonia</label>
+          <select id={`${id}-zone`} value={zone?.id ?? ''} onChange={event => { setFeedback(null); onSelectZone(event.target.value) }} disabled={busy || isLoading || !activeZones.length} aria-describedby={`${id}-zone-note`} required>
+            <option value="" disabled>{isLoading ? 'Cargando colonias…' : 'Selecciona una colonia'}</option>
             {activeZones.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
           </select>
+          <p className="lp-caption" id={`${id}-zone-note`}>Elige una colonia de la lista o toca su círculo en el mapa. No usamos la ubicación de tu dispositivo.</p>
         </div>
         <div className="lp-form-field">
           <label htmlFor={`${id}-service`}>2. Elige el servicio</label>
