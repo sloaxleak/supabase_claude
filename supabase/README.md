@@ -1,9 +1,15 @@
 # Base de datos de LocalPulse
 
-`supabase start`, `supabase db reset` y `supabase test db` desde la raíz. La
-migración incluye únicamente los catálogos (cinco zonas ficticias y ocho
-servicios); no crea reportes de ejemplo. Véase `tests/rest_security.py` para
+`supabase start`, `supabase db reset` y `supabase test db` desde la raíz. Las
+migraciones precargan 15 colonias de la Ciudad de México y ocho servicios;
+conservan inactivas las cinco zonas ficticias anteriores y no crean reportes
+de ejemplo. Véase `tests/rest_security.py` para
 las pruebas directas con una clave pública y sesiones anónimas reales.
+
+Los centros se calcularon a partir del [Catálogo de Colonias del Atlas de
+Riesgos de la CDMX (SGIRPC)](https://serviciosatlas.sgirpc.cdmx.gob.mx/arcgis/rest/services/Hosted/Catalogo_Colonias_CDMX/FeatureServer/0)
+y se redondearon a tres decimales. Los radios fijos de 500 a 800 m son
+ilustrativos: no representan límites oficiales ni ubicaciones de incidentes.
 
 En Supabase alojado, aplica las migraciones con `supabase db push`, habilita
 el inicio de sesión anónimo en Auth, confirma sus límites y verifica que
