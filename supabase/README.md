@@ -21,7 +21,9 @@ Data API exponga solo `public`, nunca `private` ni `auth`.
 
 Solo se aceptan IDs de catálogo activos. Cada sesión puede activar hasta
 10 reportes en 10 minutos (HTTP 429 al exceder el límite); duplicados vigentes
-no se descuentan. El límite no impide abuso mediante nuevas identidades.
+no se descuentan. Cron elimina cada minuto las marcas de activación que
+ya salieron de esa ventana, incluso si la sesión no vuelve a enviar.
+El límite no impide abuso mediante nuevas identidades.
 CAPTCHA no está configurado. La caducidad es automática en las consultas;
 la eliminación programada de reportes y cuentas no está habilitada. Mantén
 una fila de `zone_updates` por par si amplías los catálogos.
