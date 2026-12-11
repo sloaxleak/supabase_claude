@@ -13,10 +13,10 @@ Data API exponga solo `public`, nunca `private` ni `auth`.
 | --- | --- | --- |
 | `zones`, `services` | Público, solo lectura | Catálogos activos. Los IDs son cadenas; el ID del servicio coincide con su slug. La geometría es ilustrativa, no una ubicación de falla. |
 | `get_zone_status()` | Público | Filas `{ zone_id, service_id, reporter_count, status }`; cada par activo, con estado `none`, `isolated` o `multiple`. |
-| `get_dashboard()` | Público | Objeto `{ total_active_contributions, monitored_zone_count, zones_with_multiple_reports, per_service: [{ service_id, reporter_count }] }`. Una contribución no equivale a una persona única. |
-| `submit_report(p_zone_id, p_service_id)` | Sesión anónima | Objeto `{ outcome: "accepted" \| "already_active" }`; no se prolonga la vigencia de un duplicado. |
+| `get_dashboard()` | Público | Objeto `{ total_active_contributions, monitored_zones_count, zones_with_multiple_count, per_service_counts: [{ service_id, reporter_count }] }`. Una contribución no equivale a una persona única. |
+| `submit_report(p_zone_id, p_service_id)` | Sesión anónima | Objeto `{ status: "accepted" \| "already_active" }`; no se prolonga la vigencia de un duplicado. |
 | `get_my_active_reports()` | Sesión anónima | Solo pares activos propios: `{ zone_id, service_id }[]`. |
-| `resolve_report(p_zone_id, p_service_id)` | Sesión anónima | Objeto `{ outcome: "ok" }`; afecta únicamente un reporte propio y vigente. Es idempotente. |
+| `resolve_report(p_zone_id, p_service_id)` | Sesión anónima | Objeto `{ resolved: boolean }`; devuelve `true` solo si resolvió un reporte propio y vigente. Las llamadas repetidas no alteran los datos. |
 | `zone_updates` | Público, solo lectura | Suscríbete a `UPDATE` en Realtime. Campos: `zone_id`, `service_id` y `revision`. Vuelve a consultar los agregados; mantén el polling para caducidad y reconexión. |
 
 Solo se aceptan IDs de catálogo activos. Cada sesión puede activar hasta

@@ -172,9 +172,9 @@ as $$
   )
   select jsonb_build_object(
     'total_active_contributions', (select coalesce(sum(reporter_count), 0) from snapshot),
-    'monitored_zone_count', (select count(*) from public.zones where is_active),
-    'zones_with_multiple_reports', (select count(distinct zone_id) from snapshot where status = 'multiple'),
-    'per_service', (select coalesce(
+    'monitored_zones_count', (select count(*) from public.zones where is_active),
+    'zones_with_multiple_count', (select count(distinct zone_id) from snapshot where status = 'multiple'),
+    'per_service_counts', (select coalesce(
       jsonb_agg(to_jsonb(per_service) - 'sort_order' order by sort_order), '[]'::jsonb
     ) from per_service)
   );
@@ -250,7 +250,7 @@ begin
   where not private.report_is_active(reports.created_at, reports.resolved_at, window_minutes, as_of);
   get diagnostics affected = row_count;
   if affected = 0 then
-    return jsonb_build_object('outcome', 'already_active');
+    return jsonb_build_object('status', 'already_active');
   end if;
 
   recent_activations := array(
@@ -264,7 +264,7 @@ begin
   set activations = array_append(recent_activations, as_of)
   where reporter_id = reporter;
 
-  return jsonb_build_object('outcome', 'accepted');
+  return jsonb_build_object('status', 'accepted');
 end;
 $$;
 
@@ -304,7 +304,7 @@ begin
   where r.reporter_id = reporter and r.zone_id = p_zone_id and r.service_id = p_service_id
     and r.created_at <= as_of
     and private.report_is_active(r.created_at, r.resolved_at, window_minutes, as_of);
-  return jsonb_build_object('outcome', 'ok');
+  return jsonb_build_object('resolved', found);
 end;
 $$;
 
