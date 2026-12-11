@@ -1,22 +1,42 @@
-import { useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRegisterSW } from 'virtual:pwa-register/react'
 
 export function ServiceWorkerToast() {
+  const reloadState = useRef<'idle' | 'requested' | 'reloading'>('idle')
+  const reloadPage = useCallback(() => {
+    if (reloadState.current === 'reloading') return
+    reloadState.current = 'reloading'
+    window.location.reload()
+  }, [])
   const {
     offlineReady: [offlineReady, setOfflineReady],
     needRefresh: [needRefresh, setNeedRefresh],
     updateServiceWorker,
-  } = useRegisterSW()
+  } = useRegisterSW({ onNeedReload: reloadPage })
   const [updating, setUpdating] = useState(false)
   const [updateFailed, setUpdateFailed] = useState(false)
   const visible = needRefresh || offlineReady
 
+  useEffect(() => {
+    const serviceWorker = navigator.serviceWorker
+    if (!serviceWorker) return
+
+    function onControllerChange() {
+      if (reloadState.current === 'requested') reloadPage()
+    }
+
+    serviceWorker.addEventListener('controllerchange', onControllerChange)
+    return () => serviceWorker.removeEventListener('controllerchange', onControllerChange)
+  }, [reloadPage])
+
   async function update() {
+    reloadState.current = 'requested'
     setUpdating(true)
     setUpdateFailed(false)
     try {
       await updateServiceWorker()
     } catch {
+      reloadState.current = 'idle'
       setUpdating(false)
       setUpdateFailed(true)
     }
