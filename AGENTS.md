@@ -26,7 +26,7 @@ LocalPulse is a community-powered, hyperlocal service outage monitor built durin
 
 - A report belongs ONLY to a predefined zone. Never collect, request, infer, store or transmit the reporter's GPS coordinates, address, postal address, exact fault point, device location, or arbitrary map pin.
 - Do not use browser geolocation, reverse geocoding, location-by-IP, or location autofill. Do not accept free-text location or incident descriptions in this MVP.
-- Public maps and APIs may expose ONLY coarse zone geometry: a predefined approximate center and fixed illustrative radius (or future coarse boundaries). Coordinates represent the zone, not an incident, home, device or person. Use fictional demo zones on a real base map and label them clearly. Never derive geometry from reports or adjust radius based on report count.
+- Public maps and APIs may expose ONLY coarse zone geometry: a predefined approximate center and fixed illustrative radius. Coordinates represent the zone, not an incident, home, device or person. Use coarse approximations of real CDMX colonias on a real base map and clearly explain that circles do not depict official colonia boundaries. Never derive geometry from reports or adjust radius based on report count.
 - Do not display individual report markers, reporter paths, exact fault positions, exact timestamps of individual reports, names, email addresses, phones, or reporter identifiers. These data must also be absent from public API responses, Realtime payloads, exported data, client logs and UI state. Do not collect personal contact information at all.
 - A count of 1 indicates a single anonymous reporting identity within the whole zone, never a precise point. Use “Reporte aislado”, not a pin at the zone center implying the incident occurred there. Counts and timing can still permit inference in sparsely populated areas; do not claim absolute anonymity.
 - OSM tile requests disclose ordinary network metadata and map viewport to the tile provider; never send report identifiers or reporter location. Provide attribution, respect tile policy, do not bulk download or cache tiles for offline use. Map failure must not block reporting or dashboard.
@@ -44,7 +44,7 @@ LocalPulse is a community-powered, hyperlocal service outage monitor built durin
 
 ## 4. Domain and service catalog
 
-Seed five fictional zones: Horizonte, Arboleda, Mirador, Alameda and Valle Norte. Each zone has an ID, name, approximate center, fixed visual radius and active flag. Store zone geometry in the catalog only; never in individual reports.
+Seed about 15 real CDMX colonias across several alcaldías as active catalog zones. Deactivate the five former fictional zones without deleting them. Each zone has an ID, name, predefined approximate center, fixed illustrative radius and active flag. Store zone geometry in the catalog only; never in individual reports.
 
 Seed the following eight services. All use the same generalized flow; no provider-specific categorization in MVP.
 
@@ -103,7 +103,7 @@ Build a mobile-first single-page experience (desktop map + panel; mobile stacked
 
 - Header: LocalPulse, connectivity/freshness state, short community disclaimer.
 - Dashboard (required): total deduplicated active contributions, monitored zones, zones with multiple reportants, per-service counts and selected zone/service status. Real data, no fake production counts.
-- Map: OSM base layer, fixed coarse circles/zone labels, aggregated count for selected service, legend, clickable zone selection. No individual report pins. Show a clear notice that circles are illustrative, not verified outage boundaries. Preserve accessible selector and dashboard if map unavailable.
+- Map: OSM base layer, fixed coarse colonia circles and zone labels, aggregate count for the selected service, and a legend. Tapping a circle or using the accessible selector sets the report form's zone without geolocation. No individual report pins. Show a clear notice that circles are neither official colonia boundaries nor verified outage boundaries. Preserve the accessible selector and dashboard if the map is unavailable.
 - Dynamic catalog-driven service cards/selectors for eight services. Use clear Spanish labels and concise explanations. No forms asking for user details.
 - Reporting flow: select zone and service → submit → await success → refresh → confirmation. Disable duplicate clicks while pending. Show already-active state. P1: “Mi servicio ya funciona” / “La situación se resolvió para mí”, with only own report removed from active counts.
 - Distinguish loading, empty, error, disconnected and stale states. Keep normal website functional without installing.
@@ -147,10 +147,10 @@ Timebox: first 10 minutes baseline/contracts and Supabase setup; next 15–20 mi
 
 ## 11. Acceptance and security checks
 
-- From phone A, report electricity in Horizonte. A real row exists in Supabase; both devices show count 1.
+- From phone A, tap a colonia's circle or use the accessible selector and confirm the report form selects that colonia. Report electricity there. A real row exists in Supabase; both devices show count 1.
 - From independent phone B, report same zone/service. Both show count 2, multiple status, dashboard refresh and (if map loaded) amber-to-red transition.
 - Repeat submission from A: count remains 2; concurrent duplicate requests do not inflate it or prolong the window.
-- Report internet in Mirador: electricity in Horizonte unaffected. Verify all eight catalog entries and their configured windows.
+- Report internet in a different colonia: the first colonia's electricity count is unaffected. Verify all eight service catalog entries and their configured windows.
 - Verify expiry without deletion, and own-report resolution if implemented. No user can resolve another user's report or spoof reporter ID/time.
 - Fresh anonymous/public client can read aggregate/catalog endpoints but cannot access raw reports, auth users, private schema, unauthorized writes or restricted RPCs. Test direct REST/RPC access with public and authenticated client credentials, not only UI. Inspect responses and Realtime payloads for forbidden fields. Ensure no location permission prompt or arbitrary point input exists. Realtime publication excludes raw reports.
 - Verify map fallback, forced Realtime failure, polling, reconnect, stale/offline UI and successful reload. Test PWA manifest/installability and confirm service worker does not cache API/auth data or tiles.
@@ -158,6 +158,6 @@ Timebox: first 10 minutes baseline/contracts and Supabase setup; next 15–20 mi
 
 ## 12. Demo and definition of done
 
-Use fictional demo zones, with a real empty or clearly documented starting dataset. Device A reports no electricity in Horizonte; device B reports the same; dashboard and zone color change; B reports internet in Mirador and the original count stays unchanged. If time allows, install PWA and resolve A's own report. Explain that the platform shows recent anonymous community reports, not confirmed outage footprints. Public API never exposes an exact fault point because no such point is collected or stored.
+Use active CDMX colonias from the catalog, with a real empty or clearly documented starting dataset. Device A taps a colonia's circle and reports an electricity interruption; device B reports the same; dashboard and zone color change. B uses the accessible selector to report an internet interruption in a different colonia and the original count stays unchanged. If time allows, install PWA and resolve A's own report. Explain that the circles are coarse colonia approximations, not official boundaries or confirmed outage footprints, and the platform shows recent anonymous community reports. Public API never exposes an exact fault point because no such point is collected or stored.
 
 Deliver a public GitHub URL, deployment URL, migration instructions, short demo steps, security/privacy limitations, and a list of actual tests and remaining blockers. No secret values in documentation. Do not silently expand scope.

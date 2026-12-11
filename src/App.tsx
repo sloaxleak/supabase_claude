@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { Dashboard, ZoneStatusCard } from './components/dashboard'
 import { ZoneMap } from './components/map'
 import { InstallPrompt, OfflineIndicator, ServiceWorkerToast } from './components/pwa'
@@ -12,6 +13,7 @@ function requireConfirmation<T>(result: T | null): T {
 
 export default function App() {
   const pulse = useLocalPulse()
+  const reportFormRef = useRef<HTMLDivElement>(null)
   const { freshness, selectedZoneId, selectedServiceId, zones, services } = pulse
   const zone = zones.find(({ id }) => id === selectedZoneId) ?? null
   const service = services.find(({ id }) => id === selectedServiceId) ?? null
@@ -19,6 +21,16 @@ export default function App() {
     zone_id === selectedZoneId && service_id === selectedServiceId) ?? null
   const isLoading = freshness.lastUpdatedAt === null && freshness.isRefreshing
   const isStale = freshness.connectionState === 'stale' || freshness.connectionState === 'offline'
+
+  function selectMapZone(zoneId: string) {
+    pulse.setSelectedZoneId(zoneId)
+    if (window.matchMedia('(max-width: 900px)').matches) {
+      window.requestAnimationFrame(() => {
+        reportFormRef.current?.focus({ preventScroll: true })
+        reportFormRef.current?.scrollIntoView({ block: 'start' })
+      })
+    }
+  }
 
   return (
     <>
@@ -31,7 +43,7 @@ export default function App() {
               zoneStatuses={pulse.zoneStatuses}
               selectedZoneId={selectedZoneId}
               selectedServiceId={selectedServiceId}
-              onSelectZone={pulse.setSelectedZoneId}
+              onSelectZone={selectMapZone}
               onSelectService={pulse.setSelectedServiceId}
               freshness={freshness}
               isLoading={isLoading}
@@ -49,21 +61,23 @@ export default function App() {
           </div>
           <div className="lp-side-panel">
             <ZoneStatusCard zone={zone} service={service} status={status} isLoading={isLoading} isStale={isStale} />
-            <ReportForm
-              zones={zones}
-              services={services}
-              selectedZoneId={selectedZoneId}
-              selectedServiceId={selectedServiceId}
-              onSelectZone={pulse.setSelectedZoneId}
-              onSelectService={pulse.setSelectedServiceId}
-              myActiveReports={pulse.myActiveReports}
-              connectionState={freshness.connectionState}
-              onSubmit={async (zoneId, serviceId) => requireConfirmation(await pulse.submitReport(zoneId, serviceId))}
-              onResolve={async (zoneId, serviceId) => requireConfirmation(await pulse.resolveReport(zoneId, serviceId))}
-              isSubmitting={pulse.isSubmitting}
-              isResolving={pulse.isResolving}
-              isLoading={isLoading}
-            />
+            <div ref={reportFormRef} tabIndex={-1}>
+              <ReportForm
+                zones={zones}
+                services={services}
+                selectedZoneId={selectedZoneId}
+                selectedServiceId={selectedServiceId}
+                onSelectZone={pulse.setSelectedZoneId}
+                onSelectService={pulse.setSelectedServiceId}
+                myActiveReports={pulse.myActiveReports}
+                connectionState={freshness.connectionState}
+                onSubmit={async (zoneId, serviceId) => requireConfirmation(await pulse.submitReport(zoneId, serviceId))}
+                onResolve={async (zoneId, serviceId) => requireConfirmation(await pulse.resolveReport(zoneId, serviceId))}
+                isSubmitting={pulse.isSubmitting}
+                isResolving={pulse.isResolving}
+                isLoading={isLoading}
+              />
+            </div>
           </div>
         </div>
       </LocalPulseShell>
