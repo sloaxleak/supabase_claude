@@ -1,4 +1,5 @@
 import { Dashboard, ZoneStatusCard } from './components/dashboard'
+import { ZoneMap } from './components/map'
 import { InstallPrompt, OfflineIndicator, ServiceWorkerToast } from './components/pwa'
 import { ReportForm } from './components/reporting'
 import { LocalPulseShell } from './components/ui'
@@ -23,8 +24,19 @@ export default function App() {
     <>
       <LocalPulseShell freshness={freshness} headerActions={<><OfflineIndicator /><InstallPrompt /></>}>
         <div className="lp-workspace">
-          <div>
-            <div id="zone-map-slot" />
+          <div className="grid min-w-0 gap-4">
+            <ZoneMap
+              zones={zones}
+              services={services}
+              zoneStatuses={pulse.zoneStatuses}
+              selectedZoneId={selectedZoneId}
+              selectedServiceId={selectedServiceId}
+              onSelectZone={pulse.setSelectedZoneId}
+              onSelectService={pulse.setSelectedServiceId}
+              freshness={freshness}
+              isLoading={isLoading}
+              error={freshness.error}
+            />
             <Dashboard
               summary={pulse.dashboard}
               services={services}
