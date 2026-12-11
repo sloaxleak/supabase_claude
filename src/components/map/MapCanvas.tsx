@@ -6,6 +6,9 @@ import { formatCount, getPresentation } from './mapPresentation'
 import { placeZoneLabels } from './labelLayout'
 import 'leaflet/dist/leaflet.css'
 
+// Keep alcaldía context in the popup and accessible selector, not crowded overview chips.
+const zoneLabel = (name: string) => name.replace(/\s+\([^()]+\)\s*$/, '')
+
 interface MapCanvasProps {
   zones: Zone[]
   statuses: Map<string, ZoneServiceStatus>
@@ -67,7 +70,7 @@ function ZoneCircles({ zones, statuses, selectedZoneId, onSelectZone }: Omit<Map
       const north = map.latLngToContainerPoint(center.toBounds(zone.radius_meters * 2).getNorthEast())
       return {
         id: zone.id, x: point.x, y: point.y, radius: Math.abs(point.y - north.y),
-        width: Math.ceil(context?.measureText(zone.name).width ?? zone.name.length * 8) + 24,
+        width: Math.ceil(context?.measureText(zoneLabel(zone.name)).width ?? zoneLabel(zone.name).length * 8) + 24,
         height: 30,
       }
     })
@@ -95,13 +98,13 @@ function ZoneCircles({ zones, statuses, selectedZoneId, onSelectZone }: Omit<Map
           {label && <Tooltip key={`${label.direction}-${label.offset.join(',')}`} permanent
             direction={label.direction} offset={label.offset} opacity={1}
             className={`lp-map-zone-label${isSelected ? ' lp-map-zone-label-selected' : ''}`}>
-            {zone.name}
+            {zoneLabel(zone.name)}
           </Tooltip>}
-          <Popup className="lp-map-detail" autoPanPadding={[16, 16]}>
+          <Popup className="lp-map-detail" maxWidth={230} autoPanPadding={[16, 16]}>
             <strong>{zone.name}</strong>
             <span>{presentation.label}</span>
             {status && <span>{formatCount(status)}</span>}
-            {isSelected && <span>Zona seleccionada</span>}
+            {isSelected && <span>Colonia seleccionada para tu reporte</span>}
           </Popup>
         </Circle>
       })}</>
@@ -113,7 +116,7 @@ export default function MapCanvas({ zones, statuses, selectedZoneId, onSelectZon
   return (
     <MapContainer className="lp-leaflet-map" center={[zones[0].latitude, zones[0].longitude]}
       zoom={12} minZoom={3} maxZoom={16} scrollWheelZoom={false} zoomControl={false} attributionControl
-      aria-label="Mapa de zonas ficticias aproximadas; también puedes elegirlas en la lista de abajo">
+      aria-label="Mapa de colonias aproximadas de CDMX; también puedes elegirlas en la lista de abajo">
       <Viewport zones={zones} selectedZoneId={selectedZoneId} />
       <ZoomControl position="bottomright" />
       <TileLayer url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" maxZoom={19}

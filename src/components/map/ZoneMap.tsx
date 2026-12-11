@@ -66,9 +66,9 @@ export function ZoneMap({
       <header className="lp-map-heading">
         <div>
           <p className="lp-map-eyebrow">Tu comunidad, en perspectiva</p>
-          <h2 id={`${id}-title`}>Explora las zonas</h2>
+          <h2 id={`${id}-title`}>Explora las colonias</h2>
         </div>
-        <span className="lp-map-demo">Zonas ficticias de demostración</span>
+        <span className="lp-map-demo">Colonias de CDMX · zonas aproximadas</span>
       </header>
 
       <label className="lp-map-service" htmlFor={`${id}-service`}>
@@ -84,7 +84,7 @@ export function ZoneMap({
       <p className="lp-map-notice" id={`${id}-notice`}>
         Los círculos son zonas aproximadas e ilustrativas, no límites de fallas confirmadas ni ubicaciones de personas.
       </p>
-      <p className="lp-map-hint">Toca un círculo para ver sus reportes. Al alejar el mapa, algunas etiquetas se ocultan para mantenerlo legible.</p>
+      <p className="lp-map-hint">Toca un círculo para elegir la colonia de tu reporte y ver sus reportes agregados. Acércate para distinguir colonias cercanas; al alejar el mapa, algunas etiquetas se ocultan para mantenerlo legible.</p>
 
       {isUnavailable && <p className="lp-map-data-notice" role="status">
         {isStale ? 'Datos desactualizados. ' : 'No se pudieron actualizar los datos. '}
@@ -118,7 +118,7 @@ export function ZoneMap({
       </ul>
 
       <fieldset className="lp-map-zone-selector" aria-busy={isLoading}>
-        <legend>Elige una zona{selectedService ? ` · ${selectedService.name}` : ''}</legend>
+        <legend>Elige una colonia{selectedService ? ` · ${selectedService.name}` : ''}</legend>
         <div className="lp-map-zone-list">
           {activeZones.map((zone) => {
             const status = statuses.get(zone.id)
