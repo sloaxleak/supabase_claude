@@ -66,7 +66,7 @@ export default function MapCanvas({ zones, statuses, selectedZoneId, onSelectZon
             weight: isSelected ? 4 : 2, fillOpacity: isSelected ? 0.28 : 0.16,
             dashArray: status ? undefined : '6 5' }}
           eventHandlers={{ click: () => onSelectZone(zone.id) }}>
-          <Tooltip permanent direction="center" className="lp-map-tooltip" opacity={1}>
+          <Tooltip permanent direction="top" offset={[0, -18]} className="lp-map-tooltip" opacity={1}>
             <strong>{zone.name}</strong>
             <span>{presentation.label}</span>
             {status && <span>{formatCount(status)}</span>}
